@@ -37,6 +37,7 @@ from examples import neyman_belt_poisson
 from examples import neyman_belt_gaussian
 from examples import neyman_belt_propgaussian
 from examples import neyman_belt_all
+from examples import fit_histogram
 
 def placeholder_for(title):
     """Bind the generic placeholder module to a specific example title."""
@@ -150,6 +151,10 @@ LECTURES = [
             { "id": "least_squares_band",
               "title": "Least-squares — extrapolation",
               "render": least_squares_band.render },  
+            { "id": "fit_histogram",
+              "title": "Histogram fit",
+              "render": fit_histogram.render }
+
         ],
     },
     {
