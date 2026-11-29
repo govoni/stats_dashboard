@@ -37,7 +37,8 @@ from examples import neyman_belt_poisson
 from examples import neyman_belt_gaussian
 from examples import neyman_belt_propgaussian
 from examples import neyman_belt_all
-from examples import fit_histogram
+from examples import histogram_fit
+from examples import histogram_fit_toys
 
 def placeholder_for(title):
     """Bind the generic placeholder module to a specific example title."""
@@ -46,16 +47,16 @@ def placeholder_for(title):
 
 LECTURES = [
     {
-        "title": "Probability: foundations",
+        "title": "Probability — foundations",
         "examples": [
             {"id": "dice_frequentist", 
              "title": "Rolling a die",
              "render": dice_frequentist.render},
             {"id": "uniform_sampling", 
-             "title": "Uniform sampling in 1D",
+             "title": "Uniform sampling — 1D",
              "render": uniform_sampling.render},
             {"id": "uniform_sampling_2D", 
-             "title": "Uniform sampling in 2D",
+             "title": "Uniform sampling — 2D",
              "render": uniform_sampling_2D.render},
             {"id": "uniform_cumulative", 
              "title": "Cumulative uniform sampling in 1D",
@@ -66,7 +67,7 @@ LECTURES = [
         ],
     },
     {
-        "title": "Probability: 1D continuous distributions",
+        "title": "Probability — 1D continuous distributions",
         "examples": [
             {"id": "mean_and_sigma", 
              "title": "Mean and Sigma in 1D",
@@ -94,7 +95,7 @@ LECTURES = [
         ],
     },
     {
-        "title": "Probability: 2D continuous distributions",
+        "title": "Probability — 2D continuous distributions",
         "examples": [
             {"id": "bivariate_pdf_mpl", 
              "title": "2D distributions",
@@ -108,7 +109,7 @@ LECTURES = [
         ],
     },
     {
-        "title": "Probability: discrete distributions",
+        "title": "Probability — discrete distributions",
         "examples": [
             {"id": "histogram_sampler", "title": 
              "Histogram bin distribution",
@@ -122,22 +123,22 @@ LECTURES = [
         ],
     },
     {
-        "title": "Statistics: estimators",
+        "title": "Statistics — estimators",
         "examples": [
             {"id": "faulty_generalisation",
              "title": "Law of Faulty Generalisation",
              "render": faulty_generalisation.render},
             {"id": "gaussian_mle_demo", 
-             "title": "Maximum Likelihood estimate",
+             "title": "Maximum Likelihood — estimate",
              "render": gaussian_mle_demo.render},
             {"id": "exp_fit_ML", "title": 
-             "Exp max likelihood fit", 
+             "Maximum Likelihood  — Exp fit", 
              "render": exp_fit_ML.render},
             {"id": "exp_fits_ML", "title": 
-             "Exp max likelihood fit toys", 
+             "Maximum Likelihood — Exp fit toys", 
              "render": exp_fits_ML.render},
             { "id": "least_squares_toys",
-              "title": "Least-squares - 1 parameter",
+              "title": "Least-squares — 1 parameter",
               "render": least_squares_toys.render},
             { "id": "least_squares_2par",
               "title": "Least-squares — 2 parameters",
@@ -151,14 +152,16 @@ LECTURES = [
             { "id": "least_squares_band",
               "title": "Least-squares — extrapolation",
               "render": least_squares_band.render },  
-            { "id": "fit_histogram",
+            { "id": "histogram_fit",
               "title": "Histogram fit",
-              "render": fit_histogram.render }
-
+              "render": histogram_fit.render },
+            { "id": "histogram_fit_toys",
+              "title": "Histogram fit — estimator distributions",
+              "render": histogram_fit_toys.render },
         ],
     },
     {
-        "title": "Statistics: hypothesis testing",
+        "title": "Statistics — hypothesis testing",
         "examples": [
             { "id": "least_squares_chi2dist",
               "title": "Least-squares — χ²",
@@ -166,7 +169,7 @@ LECTURES = [
         ],
     },
     {
-        "title": "Statistics: coverage",
+        "title": "Statistics — coverage",
         "examples": [
             { "id": "least_squares_coverage",
               "title": "Least-squares — uncertainty",
