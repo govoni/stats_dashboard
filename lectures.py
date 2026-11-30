@@ -173,10 +173,10 @@ LECTURES = [
               "title": "Q² distribution — different fitting models",
               "render": least_squares_model_comparison.render },
             { "id": "least_squares_sigma_effect",
-              "title": "Q²distribution — choice of σ",
+              "title": "Q² distribution — choice of σ",
               "render": least_squares_sigma_effect.render},
             { "id": "least_squares_residual_pdf",
-              "title": "distribution - non-Gaussian residuals",
+              "title": "Q² distribution - non-Gaussian residuals",
               "render": least_squares_residual_pdf.render }
         ],
     },
