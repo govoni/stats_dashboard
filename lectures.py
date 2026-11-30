@@ -39,6 +39,8 @@ from examples import neyman_belt_propgaussian
 from examples import neyman_belt_all
 from examples import histogram_fit
 from examples import histogram_fit_toys
+from examples import least_squares_model_comparison
+from examples import least_squares_sigma_effect
 
 def placeholder_for(title):
     """Bind the generic placeholder module to a specific example title."""
@@ -166,6 +168,13 @@ LECTURES = [
             { "id": "least_squares_chi2dist",
               "title": "Least-squares — χ²",
               "render": least_squares_chi2dist.render },
+            { "id": "least_squares_model_comparison",
+              "title": "Least-squares — Q² distributions",
+              "render": least_squares_model_comparison.render },
+            { "id": "least_squares_sigma_effect",
+              "title": "Least-squares — choice of σ on Q² distribution",
+              "render": least_squares_sigma_effect.render},
+
         ],
     },
     {
