@@ -1,24 +1,13 @@
 """
-Q² distribution for correct vs wrong model: parabola vs line.
+Q² distribution for correct vs wrong model: parabola vs line or cubic.
 
 True model:  y = a*x^2 + b*x + c  (parabola)
-Data:        N_PTS points at evenly spaced x values, with Gaussian noise sigma.
+Comparison:  user chooses via dropdown — line (underfitting) or cubic (overfitting)
 
 For each toy:
-  1. Generate y_i = true_model(x_i) + epsilon_i,  epsilon_i ~ N(0, sigma^2)
-  2. Fit with a PARABOLA (3 parameters) -> Q2_parabola = chi2_min(parabola)
-  3. Fit with a LINE     (2 parameters) -> Q2_line     = chi2_min(line)
-
-Expected distributions:
-  Q2_parabola ~ chi2(N_PTS - 3)   [correct model, ndf = N_PTS - 3]
-  Q2_line     ~ ??? (shifted right, NOT chi2(N_PTS - 2) because model is wrong)
-
-The right panel shows the two Q² histograms overlaid with the theoretical
-chi2 pdfs for N_PTS-3 and N_PTS-2 degrees of freedom, so the student can
-see directly which one matches and which one doesn't.
-
-The left panel shows the latest toy: data points, true parabola,
-fitted parabola, and fitted line.
+  1. Generate y_i = true_model(x_i) + epsilon_i
+  2. Fit with PARABOLA (correct, ndf = N-3)
+  3. Fit with the chosen alternative model
 
 Layout rules: no title/back button, only implement render().
 """
@@ -32,12 +21,17 @@ import streamlit as st
 # ---------------------------------------------------------------------------
 # Fixed parameters
 # ---------------------------------------------------------------------------
-TRUE_A =  0.8    # coefficient of x^2
-TRUE_B = -0.5    # coefficient of x
-TRUE_C =  2.0    # intercept
-SIGMA  =  0.5    # noise std-dev (assumed known for Q² calculation)
+TRUE_A =  0.8
+TRUE_B = -0.5
+TRUE_C =  2.0
 X_MIN  = -2.0
 X_MAX  =  2.0
+
+# Alternative model definitions: (label, degree, n_params, color, linestyle)
+ALT_MODELS = {
+    "Line  (2 params)":  (1, 2, "#ff7043", "--"),
+    "Cubic (4 params)":  (3, 4, "#ce93d8", "-."),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -52,28 +46,24 @@ def _true_y(x):
     return TRUE_A * x**2 + TRUE_B * x + TRUE_C
 
 
-def _generate_toy(n_pts, rng):
+def _generate_toy(n_pts, sigma, rng):
     x = _x_fixed(n_pts)
-    y = _true_y(x) + rng.normal(0.0, SIGMA, size=n_pts)
+    y = _true_y(x) + rng.normal(0.0, sigma, size=n_pts)
     return x, y
 
 
-def _fit_parabola(x, y):
-    """OLS fit of y = a*x^2 + b*x + c. Returns (params, y_hat, Q2)."""
-    X = np.column_stack([x**2, x, np.ones_like(x)])
+def _fit_poly(x, y, sigma, degree):
+    """OLS polynomial fit of given degree. Returns (theta, y_hat, Q2)."""
+    X = np.column_stack([x**d for d in range(degree, -1, -1)])
     theta, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
     y_hat = X @ theta
-    q2 = float(np.sum((y - y_hat)**2) / SIGMA**2)
+    q2 = float(np.sum((y - y_hat)**2) / sigma**2)
     return theta, y_hat, q2
 
 
-def _fit_line(x, y):
-    """OLS fit of y = a*x + b. Returns (params, y_hat, Q2)."""
-    X = np.column_stack([x, np.ones_like(x)])
-    theta, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
-    y_hat = X @ theta
-    q2 = float(np.sum((y - y_hat)**2) / SIGMA**2)
-    return theta, y_hat, q2
+def _eval_poly(theta, degree, x_fine):
+    X = np.column_stack([x_fine**d for d in range(degree, -1, -1)])
+    return X @ theta
 
 
 # ---------------------------------------------------------------------------
@@ -85,34 +75,36 @@ def _init_state():
         st.session_state.mcmp_rng = np.random.default_rng(42)
 
 
-def _run_toys(n_toys, n_pts, rng):
-    q2_par, q2_lin = [], []
+def _run_toys(n_toys, n_pts, sigma, alt_degree, rng):
+    q2_par, q2_alt = [], []
     last = {}
     for i in range(n_toys):
-        x, y = _generate_toy(n_pts, rng)
-        _, y_par, q2p = _fit_parabola(x, y)
-        _, y_lin, q2l = _fit_line(x, y)
+        x, y = _generate_toy(n_pts, sigma, rng)
+        theta_par, y_par, q2p = _fit_poly(x, y, sigma, 2)
+        theta_alt, y_alt, q2a = _fit_poly(x, y, sigma, alt_degree)
         q2_par.append(q2p)
-        q2_lin.append(q2l)
+        q2_alt.append(q2a)
         if i == n_toys - 1:
-            last = {"x": x, "y": y, "y_par": y_par, "y_lin": y_lin,
-                    "q2p": q2p, "q2l": q2l}
-    return q2_par, q2_lin, last
+            last = {"x": x, "y": y,
+                    "theta_par": theta_par, "q2p": q2p,
+                    "theta_alt": theta_alt, "q2a": q2a}
+    return q2_par, q2_alt, last
 
 
-def _add_toys(n_toys, n_pts):
-    q2_par, q2_lin, last = _run_toys(
-        n_toys, n_pts, st.session_state.mcmp_rng)
+def _add_toys(n_toys, n_pts, sigma, alt_degree):
+    q2_par, q2_alt, last = _run_toys(
+        n_toys, n_pts, sigma, alt_degree, st.session_state.mcmp_rng)
     st.session_state.mcmp_q2_par.extend(q2_par)
-    st.session_state.mcmp_q2_lin.extend(q2_lin)
+    st.session_state.mcmp_q2_alt.extend(q2_alt)
     st.session_state.mcmp_last = last
 
 
-def _reset(n_pts):
+def _reset(n_pts, sigma, alt_degree):
     st.session_state.mcmp_rng = np.random.default_rng(42)
-    q2_par, q2_lin, last = _run_toys(1, n_pts, st.session_state.mcmp_rng)
+    q2_par, q2_alt, last = _run_toys(
+        1, n_pts, sigma, alt_degree, st.session_state.mcmp_rng)
     st.session_state.mcmp_q2_par = q2_par
-    st.session_state.mcmp_q2_lin = q2_lin
+    st.session_state.mcmp_q2_alt = q2_alt
     st.session_state.mcmp_last   = last
 
 
@@ -120,13 +112,13 @@ def _reset(n_pts):
 # Plotting
 # ---------------------------------------------------------------------------
 
-def _plot_fit(last, n_pts):
-    x     = last["x"]
-    y     = last["y"]
-    y_par = last["y_par"]
-    y_lin = last["y_lin"]
-    q2p   = last["q2p"]
-    q2l   = last["q2l"]
+def _plot_fit(last, sigma, alt_degree, alt_label, alt_color, alt_ls):
+    x         = last["x"]
+    y         = last["y"]
+    theta_par = last["theta_par"]
+    theta_alt = last["theta_alt"]
+    q2p       = last["q2p"]
+    q2a       = last["q2a"]
 
     x_fine = np.linspace(X_MIN, X_MAX, 300)
 
@@ -134,24 +126,14 @@ def _plot_fit(last, n_pts):
     fig.patch.set_facecolor("#0e1117")
     ax.set_facecolor("#0e1117")
 
-    # True model
     ax.plot(x_fine, _true_y(x_fine),
             color="white", lw=1.2, ls=":", alpha=0.5, label="true parabola")
-
-    # Fitted parabola (re-evaluate on fine grid)
-    theta_par, _, _ = _fit_parabola(x, y)
-    ax.plot(x_fine,
-            theta_par[0]*x_fine**2 + theta_par[1]*x_fine + theta_par[2],
+    ax.plot(x_fine, _eval_poly(theta_par, 2, x_fine),
             color="#4fc3f7", lw=2,
             label=fr"parabola fit  $Q^2$={q2p:.2f}")
-
-    # Fitted line
-    theta_lin, _, _ = _fit_line(x, y)
-    ax.plot(x_fine, theta_lin[0]*x_fine + theta_lin[1],
-            color="#ff7043", lw=2, ls="--",
-            label=fr"line fit  $Q^2$={q2l:.2f}")
-
-    # Data points
+    ax.plot(x_fine, _eval_poly(theta_alt, alt_degree, x_fine),
+            color=alt_color, lw=2, ls=alt_ls,
+            label=fr"{alt_label}  $Q^2$={q2a:.2f}")
     ax.scatter(x, y, color="#aed581", s=40, zorder=5, label="data")
 
     ax.set_xlim(X_MIN, X_MAX)
@@ -166,43 +148,39 @@ def _plot_fit(last, n_pts):
     return fig
 
 
-def _plot_q2_dist(q2_par, q2_lin, ndf_par, ndf_lin):
-    n_toys = len(q2_par)
-    q2_par = np.array(q2_par)
-    q2_lin = np.array(q2_lin)
+def _plot_q2_dist(q2_par, q2_alt, ndf_par, ndf_alt,
+                  alt_label, alt_color, alt_ls):
+    n_toys  = len(q2_par)
+    q2_par  = np.array(q2_par)
+    q2_alt  = np.array(q2_alt)
 
-    # x range: cover both distributions
-    x_max = max(chi2_dist.ppf(0.999, ndf_lin) * 1.5,
-                float(q2_lin.max()) * 1.05)
-    x_max = min(x_max, chi2_dist.ppf(0.999, ndf_lin) * 3)
+    x_max = max(chi2_dist.ppf(0.9, max(ndf_par, ndf_alt)) * 2.0,
+                float(np.percentile(q2_alt, 99)) * 1.05)
+    x_max = min(x_max, chi2_dist.ppf(0.999, max(ndf_par, ndf_alt)) * 4)
     x_vals = np.linspace(0, x_max, 400)
-
     n_bins_hist = max(10, min(60, n_toys // 5))
 
     fig, ax = plt.subplots(figsize=(4.5, 4))
     fig.patch.set_facecolor("#0e1117")
     ax.set_facecolor("#0e1117")
 
-    # Histograms
     ax.hist(q2_par, bins=n_bins_hist, range=(0, x_max),
             density=True, color="#4fc3f7", alpha=0.5,
-            label=fr"parabola fit  (ndf={ndf_par})")
-    ax.hist(q2_lin, bins=n_bins_hist, range=(0, x_max),
-            density=True, color="#ff7043", alpha=0.5,
-            label=fr"line fit  (ndf={ndf_lin}, wrong model)")
+            label=fr"parabola  (ndf={ndf_par})")
+    ax.hist(q2_alt, bins=n_bins_hist, range=(0, x_max),
+            density=True, color=alt_color, alpha=0.5,
+            label=fr"{alt_label}  (ndf={ndf_alt})")
 
-    # Theoretical chi2 pdfs
     ax.plot(x_vals, chi2_dist.pdf(x_vals, ndf_par),
             color="#4fc3f7", lw=2,
             label=fr"$\chi^2$({ndf_par}) — correct")
-    ax.plot(x_vals, chi2_dist.pdf(x_vals, ndf_lin),
-            color="#ff7043", lw=2, ls="--",
-            label=fr"$\chi^2$({ndf_lin}) — wrong model ref.")
+    ax.plot(x_vals, chi2_dist.pdf(x_vals, ndf_alt),
+            color=alt_color, lw=2, ls=alt_ls,
+            label=fr"$\chi^2$({ndf_alt}) — wrong model ref.")
 
-    # Latest toy markers
     ymax = ax.get_ylim()[1]
     ax.plot(q2_par[-1], ymax * 0.04, "v", color="#4fc3f7", ms=8, zorder=5)
-    ax.plot(q2_lin[-1], ymax * 0.04, "v", color="#ff7043", ms=8, zorder=5)
+    ax.plot(q2_alt[-1], ymax * 0.04, "v", color=alt_color,  ms=8, zorder=5)
 
     ax.set_xlim(0, x_max)
     ax.set_ylim(bottom=0)
@@ -233,19 +211,24 @@ def render():
         st.markdown(
             fr"**True model:**"
             fr"<br> $y = ax^2 + bx + c$",
+            # fr"**True model:** $y = ax^2 + bx + c$"
             # fr"<br>$a$={TRUE_A}, $b$={TRUE_B}, $c$={TRUE_C}"
-            # fr"<br>$\sigma$={SIGMA} (known)"
             # fr"<br>$x \in [{X_MIN}, {X_MAX}]$",
             unsafe_allow_html=True,
         )
         st.markdown("")
+        alt_choice = st.selectbox(
+            "Alternative model",
+            options=list(ALT_MODELS.keys()),
+            key="mcmp_alt",
+        )
         n_pts = st.slider(
-            "Points per toy", 3, 20, 10, 1, key="mcmp_npts"
+            "Points per toy", 5, 20, 7, 1, key="mcmp_npts"
         )
         n_toys_add = st.select_slider(
             "Toys per click",
             options=[1, 10, 100, 500, 1000],
-            value=1, key="mcmp_ntoys",
+            value=100, key="mcmp_ntoys",
         )
         st.markdown("")
         add_btn   = st.button("▶ Add toys", use_container_width=True,
@@ -253,50 +236,53 @@ def render():
         reset_btn = st.button("↺ Reset",    use_container_width=True,
                               key="mcmp_reset")
 
-    # ndf
-    ndf_par = max(n_pts - 3, 1)
-    ndf_lin = max(n_pts - 2, 1)
+    sigma = 1.0   # cancels in Q², kept only for toy generation
+    alt_degree, alt_nparams, alt_color, alt_ls = ALT_MODELS[alt_choice]
+    # Short label for plots (strip the parenthetical)
+    alt_label = alt_choice.split("(")[0].strip()
+    ndf_par   = max(n_pts - 3, 1)
+    ndf_alt   = max(n_pts - alt_nparams, 1)
 
-    # State init / reset
-    state_key = f"mcmp_{n_pts}"
+    params_last = (n_pts, alt_choice)
     if reset_btn or "mcmp_q2_par" not in st.session_state \
-            or f"mcmp_npts_last" not in st.session_state \
-            or st.session_state.get("mcmp_npts_last") != n_pts:
+            or st.session_state.get("mcmp_params_last") != params_last:
         if reset_btn:
             st.session_state.mcmp_rng = np.random.default_rng(42)
-        _reset(n_pts)
-        st.session_state.mcmp_npts_last = n_pts
+        _reset(n_pts, sigma, alt_degree)
+        st.session_state.mcmp_params_last = params_last
 
     if add_btn:
-        _add_toys(n_toys_add, n_pts)
+        _add_toys(n_toys_add, n_pts, sigma, alt_degree)
 
     last   = st.session_state.mcmp_last
     q2_par = st.session_state.mcmp_q2_par
-    q2_lin = st.session_state.mcmp_q2_lin
+    q2_alt = st.session_state.mcmp_q2_alt
 
     with col_fit:
         st.markdown("#### Latest toy fit")
-        fig_fit = _plot_fit(last, n_pts)
+        fig_fit = _plot_fit(last, sigma, alt_degree,
+                            alt_label, alt_color, alt_ls)
         st.pyplot(fig_fit, use_container_width=True)
         plt.close(fig_fit)
 
     with col_q2:
         st.markdown(r"#### $Q^2$ distributions")
-        fig_q2 = _plot_q2_dist(q2_par, q2_lin, ndf_par, ndf_lin)
+        fig_q2 = _plot_q2_dist(q2_par, q2_alt, ndf_par, ndf_alt,
+                                alt_label, alt_color, alt_ls)
         st.pyplot(fig_q2, use_container_width=True)
         plt.close(fig_q2)
 
-    # ── Annotation ───────────────────────────────────────────────────────────
+    # # ── Annotation ───────────────────────────────────────────────────────────
     # q2_par_arr = np.array(q2_par)
-    # q2_lin_arr = np.array(q2_lin)
+    # q2_alt_arr = np.array(q2_alt)
     # st.markdown(
-    #     fr"**Parabola fit:** mean $Q^2$ = {q2_par_arr.mean():.3f} "
-    #     fr"(expected {ndf_par}) &nbsp;|&nbsp; "
+    #     fr"**Parabola:** mean $Q^2$ = {q2_par_arr.mean():.3f} "
+    #     fr"(expected {ndf_par}),  "
     #     fr"std = {q2_par_arr.std(ddof=1):.3f} "
     #     fr"(expected {np.sqrt(2*ndf_par):.3f})"
-    #     fr" &nbsp;|&nbsp;&nbsp; "
-    #     fr"**Line fit:** mean $Q^2$ = {q2_lin_arr.mean():.3f} "
-    #     fr"(would expect {ndf_lin} if correct) &nbsp;|&nbsp; "
-    #     fr"std = {q2_lin_arr.std(ddof=1):.3f}",
+    #     fr" &nbsp;|&nbsp; "
+    #     fr"**{alt_label}:** mean $Q^2$ = {q2_alt_arr.mean():.3f} "
+    #     fr"(χ²({ndf_alt}) would give {ndf_alt}),  "
+    #     fr"std = {q2_alt_arr.std(ddof=1):.3f}",
     #     unsafe_allow_html=True,
     # )
