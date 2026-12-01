@@ -42,6 +42,7 @@ from examples import histogram_fit_toys
 from examples import least_squares_model_comparison
 from examples import least_squares_sigma_effect
 from examples import least_squares_residual_pdf
+from examples import least_squares_hist_goodness
 
 def placeholder_for(title):
     """Bind the generic placeholder module to a specific example title."""
@@ -177,7 +178,10 @@ LECTURES = [
               "render": least_squares_sigma_effect.render},
             { "id": "least_squares_residual_pdf",
               "title": "Q² distribution - non-Gaussian residuals",
-              "render": least_squares_residual_pdf.render }
+              "render": least_squares_residual_pdf.render },
+            { "id": "least_squares_hist_goodness",
+              "title": "Q² distribution - histogram fits",
+              "render": least_squares_hist_goodness.render },
         ],
     },
     {
