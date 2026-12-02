@@ -17,8 +17,79 @@ Each distribution is encapsulated in a Dist dataclass that provides:
   - x_range, mu_range    → (min, max) for plot axes
   - info_md              → short markdown description for the left panel
 
+
+For the log-normal case the observable is $x \sim \text{LogNormal}(\ln\mu, s^2)$, 
+so the acceptance interval at each $\mu$ is:
+
+$$x \in [\mu \cdot e^{-zs},\ \mu \cdot e^{+zs}]$$
+
+Both boundaries are proportional to $\mu$ 
+— they are straight lines through the origin with slopes $e^{-zs}$ and $e^{+zs}$. 
+As $\mu$ increases, the interval widens linearly. 
+That is exactly a cone (or wedge) shape, opening upward from the origin.
+
 State is kept per-distribution under keys  nb_<name>_rng / nb_<name>_toys
 so switching distribution never loses accumulated toys.
+
+Starting from the acceptance interval condition. 
+Under the model $x \sim \text{LogNormal}(\ln\mu, s^2)$, 
+the central acceptance interval at level CL satisfies:
+
+$$P(x_{lo} \leq x \leq x_{hi} \mid \mu) = \text{CL}$$
+
+with equal tails. Taking logs, $\ln x \sim \mathcal{N}(\ln\mu, s^2)$, 
+so the condition becomes:
+
+$$P\!\left(-zs \leq \ln x - \ln\mu \leq +zs\right) = \text{CL}$$
+
+where $z = z_{\alpha/2}$. This gives:
+
+$$\ln\mu - zs \leq \ln x \leq \ln\mu + zs$$
+
+Exponentiating:
+
+$$\mu \cdot e^{-zs} \leq x \leq \mu \cdot e^{+zs}$$
+
+So the belt boundaries as functions of $\mu$ are:
+
+$$x_{lo}(\mu) = e^{-zs} \cdot \mu \qquad x_{hi}(\mu) = e^{+zs} \cdot \mu$$
+
+The log-normal is the natural model whenever the quantity being measured 
+is itself the product of many independent random factors, rather than their sum.
+By the central limit theorem, a sum of many independent contributions 
+tends to a Gaussian. 
+The multiplicative analogue is: if $x = u_1 \cdot u_2 \cdot u_3 \cdots u_n$ 
+where the $u_i$ are independent positive random factors, 
+then $\ln x = \ln u_1 + \ln u_2 + \cdots + \ln u_n$ 
+is a sum of independent terms and tends to a Gaussian by the CLT 
+— so $x$ itself is log-normal.
+
+Concrete physics examples.
+
+Particle shower development. 
+In a calorimeter, each particle in an electromagnetic or hadronic shower 
+splits into daughter particles, each of which splits again, and so on. 
+The total energy deposited is the product of many branching ratios — 
+a multiplicative cascade — so the shower fluctuations are approximately log-normal.
+This is especially visible in hadronic showers where the fraction of energy 
+going into the electromagnetic component fluctuates multiplicatively at each step.
+
+Interstellar column densities. 
+The density of the interstellar medium varies over many orders of magnitude 
+because turbulent compressions are multiplicative. 
+The column density of hydrogen along a line of sight is approximately 
+log-normally distributed — a well-established observational result 
+in radio and X-ray astronomy.
+
+Luminosity functions. 
+Galaxy luminosities and AGN luminosities span many decades and are approximately 
+log-normal in certain regimes, because the processes that set the luminosity 
+(accretion rate, black hole mass, feedback) are multiplicative.
+
+Neutron multiplication in a reactor.
+The number of neutrons after $k$ generations is 
+$N_0 \cdot k_1 \cdot k_2 \cdots k_n$ where each $k_i$ is the multiplication factor 
+per generation — a product of random variables, hence approximately log-normal.
 
 Layout rules (from README):
   - Controls in a row of st.columns() ABOVE the plots.

@@ -43,6 +43,7 @@ from examples import least_squares_model_comparison
 from examples import least_squares_sigma_effect
 from examples import least_squares_residual_pdf
 from examples import least_squares_hist_goodness
+from examples import z_t_residual
 
 def placeholder_for(title):
     """Bind the generic placeholder module to a specific example title."""
